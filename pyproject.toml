@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "battery-dispatch"
+version = "0.1.0"
+description = "Wholesale multi-market battery energy storage dispatch optimizer and simulator."
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "scipy>=1.10",
+    "openpyxl>=3.1",
+]
+
+[project.scripts]
+battery-dispatch = "battery_dispatch.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
