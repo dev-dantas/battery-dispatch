@@ -1,118 +1,69 @@
-# Try Out Development Containers: Python
+# Battery dispatch exercise
 
-[![Open in Dev Containers](https://img.shields.io/static/v1?label=Dev%20Containers&message=Open&color=blue&logo=visualstudiocode)](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/microsoft/vscode-remote-try-python)
+## Summary of Approach
 
-A **development container** is a running container with a well-defined tool/runtime stack and its prerequisites. You can try out development containers with **[GitHub Codespaces](https://github.com/features/codespaces)** or **[Visual Studio Code Dev Containers](https://aka.ms/vscode-remote/containers)**.
+This package models a price-taking battery energy storage system trading across a half-hourly market (Market 1) and an hourly market (Market 2) on a unified 30-minute simulation grid using rolling 24-hour (48-step) Linear Programming via `scipy.optimize.linprog` (`HiGHS` solver). Market 2 power commitments are constrained to remain equal across each pair of 30-minute intervals within an hour, total charge and discharge power across both markets are bounded by the battery's maximum rates, state of charge is tracked with charge and discharge efficiency losses, and maximum storage capacity is updated after each window based on cycle degradation. Rather than implementing full multi-year stochastic foresight or mixed-integer binaries for every edge case, the design separates data loading, LP optimization, and independent step-by-step verification/accounting so the codebase stays clear, modular, and easy to review within the exercise scope.
 
-This is a sample project that lets you try out either option in a few easy steps. We have a variety of other [vscode-remote-try-*](https://github.com/search?q=org%3Amicrosoft+vscode-remote-try-&type=Repositories) sample projects, too.
+## Project Structure
 
-> **Note:** If you already have a codespace or dev container, you can jump to the [Things to try](#things-to-try) section. 
+```text
+battery-dispatch/
+├── pyproject.toml
+├── README.md
+├── data/
+│   ├── Attachment 1.xlsx
+│   └── Attachment 2.xlsx
+├── src/
+│   └── battery_dispatch/
+│       ├── __init__.py
+│       ├── models.py
+│       ├── io.py
+│       ├── optimizer.py
+│       ├── simulator.py
+│       └── cli.py
+└── tests/
+    ├── test_io.py
+    ├── test_optimizer.py
+    └── test_simulator.py
+```
 
-## Setting up the development container
+## Setup & Reproducible Run Commands
 
-### GitHub Codespaces
-Follow these steps to open this sample in a Codespace:
-1. Click the **Code** drop-down menu.
-2. Click on the **Codespaces** tab.
-3. Click **Create codespace on main** .
+### 1. Create and activate a Python environment (>=3.10), then install the package in editable mode:
 
-For more information on creating your codespace, visit the [GitHub documentation](https://docs.github.com/en/free-pro-team@latest/github/developing-online-with-codespaces/creating-a-codespace#creating-a-codespace).
+```bash
+pip install -e .
+```
 
-### VS Code Dev Containers
+Tip: you can [open the project in GitHub Codespaces](https://docs.github.com/en/codespaces/developing-in-a-codespace/creating-a-codespace-for-a-repository#creating-a-codespace-for-a-repository) with an already-configured environment.
 
-If you already have VS Code and Docker installed, you can click the badge above or [here](https://vscode.dev/redirect?url=vscode://ms-vscode-remote.remote-containers/cloneInVolume?url=https://github.com/microsoft/vscode-remote-try-python) to get started. Clicking these links will cause VS Code to automatically install the Dev Containers extension if needed, clone the source code into a container volume, and spin up a dev container for use.
+### 2. Run the dispatch simulation CLI on the provided spreadsheets:
 
-Follow these steps to open this sample in a container using the VS Code Dev Containers extension:
+```bash
+battery-dispatch \
+  --battery-file "data/Attachment 1.xlsx" \
+  --prices-file "data/Attachment 2.xlsx" \
+  --window-steps 48 \
+  --output-csv "outputs/dispatch_schedule.csv"
+  --no-warn-on-simultaneous-loading
+```
 
-1. If this is your first time using a development container, please ensure your system meets the prerequisites (i.e. have Docker installed) in the [getting started steps](https://aka.ms/vscode-remote/containers/getting-started).
+### 3. Run the unit test suite:
 
-2. To use this repository, you can either open the repository in an isolated Docker volume:
+```bash
+python -m unittest discover -s tests -v
+```
 
-    - Press <kbd>F1</kbd> and select the **Dev Containers: Try a Sample...** command.
-    - Choose the "Python" sample, wait for the container to start, and try things out!
-        > **Note:** Under the hood, this will use the **Dev Containers: Clone Repository in Container Volume...** command to clone the source code in a Docker volume instead of the local filesystem. [Volumes](https://docs.docker.com/storage/volumes/) are the preferred mechanism for persisting container data.   
+## Reproducible Results (2018–2020 Dataset)
 
-   Or open a locally cloned copy of the code:
+Running the daily (48-step) rolling LP simulation across all 1,096 full days (52,608 half-hourly intervals from `2018-01-01` to `2020-12-31`) with initial state of charge of **0.0 MWh** and base capacity of **4.0 MWh** produces:
 
-   - Clone this repository to your local filesystem.
-   - Press <kbd>F1</kbd> and select the **Dev Containers: Open Folder in Container...** command.
-   - Select the cloned copy of this folder, wait for the container to start, and try things out!
-
-## Things to try
-
-### Toolchain
-
-This sample uses Python 3.14 on Debian 13 (Trixie) and Flask 3.1.3.
-The container installs [requirements.txt](requirements.txt) automatically.
-Run `python -m pip check` to check dependencies and `python -m flask run --port 9000` to start the sample.
-
-Once you have this sample opened, you'll be able to work with it like you would locally.
-
-Some things to try:
-
-1. **Edit:**
-   - Open `app.py`
-   - Try adding some code and check out the language features.
-   - Make a spelling mistake and notice it is detected. The [Code Spell Checker](https://marketplace.visualstudio.com/items?itemName=streetsidesoftware.code-spell-checker) extension was automatically installed because it is referenced in `.devcontainer/devcontainer.json`.
-   - Also notice that utilities like `pylint` and the [Python](https://marketplace.visualstudio.com/items?itemName=ms-python.python) extension are installed. Tools are installed in the `mcr.microsoft.com/devcontainers/python` image and Dev Container settings and metadata are automatically picked up from [image labels](https://containers.dev/implementors/reference/#labels).
-
-
-2. **Terminal:** 
-    - Press <kbd>ctrl</kbd>+<kbd>shift</kbd>+<kbd>\`</kbd> to open a terminal window.
-    - Type `python -m flask run --port 9000 --no-debugger --no-reload` to run the app.
-         - The terminal will say your app is `Running on http://127.0.0.1:9000/`. Click on the link in the terminal to view your app running in the browser.
-    - Notice that the Python extension is already installed in the container since the `.devcontainer/devcontainer.json` lists `"ms-python.python"` as an extension to install automatically when the container is created.
-    
-      > **Tip:** If you use this container outside of VS Code via `docker run` with `-p 9000`, you may need to append `--host 0.0.0.0` to the command above. The `-p` option "publishes" the port rather than forwarding it. It therefore will not work if the application only listens to localhost. The `forwardPorts` property in `devcontainer.json` does not have this limitation, but you can use `appPort` property instead if you want to mirror the `docker run` behavior.
-
-3. **Build, Run, and Debug:**
-   - Open `app.py`
-   - Add a breakpoint (e.g. on line 9).
-   - Press <kbd>F5</kbd> to launch the app in the container.
-   - Once the breakpoint is hit, try hovering over variables (e.g. the app variable on line 7), examining locals, and more.
-   - Continue (<kbd>F5</kbd>). You can connect to the server in the container by either: 
-      - Clicking on `Open in Browser` in the notification telling you: `Your service running on port 9000 is available`.
-      - Clicking the globe icon in the 'Ports' view. The 'Ports' view gives you an organized table of your forwarded ports, and you can access it with the command **Ports: Focus on Ports View**.
-   - Notice port 9000 in the 'Ports' view is labeled "Hello Remote World." In `devcontainer.json`, you can set `"portsAttributes"`, such as a label for your forwarded ports and the action to be taken when the port is autoforwarded.
-   
-   > **Note:** In Dev Containers, you can access your app at `http://localhost:9000` in a local browser. But in a browser-based Codespace, you must click the link from the notification or the `Ports` view so that the service handles port forwarding in the browser and generates the correct URL.
-
-4. **Rebuild or update your container**
-
-   You may want to make changes to your container, such as installing a different version of a software or forwarding a new port. You'll rebuild your container for your changes to take effect. 
-
-   **Open browser automatically:** As an example change, let's update the `portsAttributes` in the `.devcontainer/devcontainer.json` file to open a browser when our port is automatically forwarded.
-   
-   - Open the `.devcontainer/devcontainer.json` file.
-   - Modify the `"onAutoForward"` attribute in your `portsAttributes` from `"notify"` to `"openBrowser"`.
-   - Press <kbd>F1</kbd> and select the **Dev Containers: Rebuild Container** or **Codespaces: Rebuild Container** command so the modifications are picked up.  
-
-5. **Install Node.js using a Dev Container Feature:**
-   - Press <kbd>F1</kbd> and select the **Dev Containers: Configure Container Features...** or **Codespaces: Configure Container Features...** command.
-   - Type "node" in the text box at the top.
-   - Check the check box next to "Node.js (via nvm) and yarn" (published by devcontainers) 
-   - Click OK
-   - Press <kbd>F1</kbd> and select the **Dev Containers: Rebuild Container** or **Codespaces: Rebuild Container** command so the modifications are picked up.
-
-### More samples
-
-- [Tweeter App - Python and Django](https://github.com/Microsoft/python-sample-tweeterapp)
-
-## Contributing
-
-This project welcomes contributions and suggestions.  Most contributions require you to agree to a
-Contributor License Agreement (CLA) declaring that you have the right to, and actually do, grant us
-the rights to use your contribution. For details, visit https://cla.microsoft.com.
-
-When you submit a pull request, a CLA-bot will automatically determine whether you need to provide
-a CLA and decorate the PR appropriately (e.g., label, comment). Simply follow the instructions
-provided by the bot. You will only need to do this once across all repos using our CLA.
-
-This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/).
-For more information see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/) or
-contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments.
-
-## License
-
-Copyright © Microsoft Corporation All rights reserved.<br />
-Licensed under the MIT License. See LICENSE in the project root for license information.
+| Metric | Outcome | Interpretation |
+| :---- | :---- | :---- |
+| **Total Gross Trading Profit** | **£229,954.94** | Cumulative cash flow from charging and discharging across 2018–2020 (\~£209.81/day average). |
+| **Market 1 Cash Flow (30-min)** | **£-710,346.85** | Net buyer/charging market in the LP schedule, taking advantage of lower or negative half-hourly prices. |
+| **Market 2 Cash Flow (60-min)** | **£940,301.79** | Net seller/discharging market, capturing higher hourly price periods. |
+| **Total Energy Charged** | **24,779.61 MWh** | Total grid energy imported across both markets over 3 years. |
+| **Total Energy Discharged** | **22,363.60 MWh** | Total energy exported to the grid (\~90.25% of charged energy, matching round-trip efficiency). |
+| **Estimated Equivalent Cycles** | **5,590.90 cycles** | Exceeds the 5,000\-cycle reference in Attachment 1.xlsx during the 3-year window. |
+| **Final Degraded Capacity** | **3.7825 MWh** | Down from 4.0000 MWh (\~5.44% capacity fade over the run). |
