@@ -332,3 +332,5 @@ ASALocalRun/
 *.DS_Store
 
 *.egg-info/
+data/
+outputs/
