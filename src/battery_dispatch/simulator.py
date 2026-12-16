@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import warnings
 import numpy as np
 import pandas as pd
 
@@ -30,6 +31,7 @@ def _verify_schedule_and_replay(
     active_capacity_mwh: float,
     dt_hours: float = 0.5,
     tol: float = 1e-6,
+    warn_on_simultaneous_loading: bool = True,
 ) -> tuple[pd.DataFrame, float, float]:
     """Validates physical/market limits and reconstructs the SoC and cash flows step by step."""
     n = len(series.timestamps)
@@ -58,10 +60,12 @@ def _verify_schedule_and_replay(
             raise ValueError(f"Maximum load limit exceeded in {series.timestamps[i]}.")
         if tot_dis > config.max_discharge_mw + tol:
             raise ValueError(f"Maximum discharge limit exceeded in {series.timestamps[i]}.")
-        if tot_chg > tol and tot_dis > tol:
-            raise ValueError(
-                f"Simultaneous loading and unloading in {series.timestamps[i]} "
-                "(consider using MILP with a binary variable if this occurs)."
+        if warn_on_simultaneous_loading and tot_chg > tol and tot_dis > tol:
+            warnings.warn(
+                f"Simultaneous charging and discharging in {series.timestamps[i]} "
+                "(consider using MILP with a binary variable if this occurs).",
+                UserWarning,
+                stacklevel=2,
             )
 
         soc_next = (
@@ -99,6 +103,7 @@ def run_rolling_simulation(
     config: BatteryConfig,
     window_steps: int = 48,
     dt_hours: float = 0.5,
+    warn_on_simultaneous_loading: bool = True,
 ) -> tuple[pd.DataFrame, SimulationSummary]:
     """Performs window-based optimization (ex.: 48 steps = 1 day) with degradation update."""
     total_steps = len(series.price_m1_gbp_mwh)
@@ -129,6 +134,7 @@ def run_rolling_simulation(
             initial_soc_mwh=soc,
             active_capacity_mwh=active_capacity,
             dt_hours=dt_hours,
+            warn_on_simultaneous_loading=warn_on_simultaneous_loading,
         )
         all_frames.append(df_win)
 

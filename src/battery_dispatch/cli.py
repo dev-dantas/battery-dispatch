@@ -36,6 +36,13 @@ def build_parser() -> argparse.ArgumentParser:
         default=Path("outputs/dispatch_schedule.csv"),
         help="Output path for the CSV containing the results.",
     )
+    parser.add_argument(
+        "--no-warn-on-simultaneous-loading",
+        dest="warn_on_simultaneous_loading",
+        action="store_false",
+        help="Disable the simultaneous charging and discharging warning.",
+    )
+    parser.set_defaults(warn_on_simultaneous_loading=True)
     return parser
 
 
@@ -48,6 +55,7 @@ def main(argv: list[str] | None = None) -> int:
         series=series,
         config=config,
         window_steps=args.window_steps,
+        warn_on_simultaneous_loading=args.warn_on_simultaneous_loading,
     )
     csv_path = export_schedule_csv(df, args.output_csv)
 

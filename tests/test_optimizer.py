@@ -42,6 +42,7 @@ class TestOptimizer(unittest.TestCase):
         total_discharge = schedule.discharge_m1_mw + schedule.discharge_m2_mw
         self.assertTrue(np.all(total_charge <= self.config.max_charge_mw + 1e-7))
         self.assertTrue(np.all(total_discharge <= self.config.max_discharge_mw + 1e-7))
+        self.assertTrue(np.all((total_charge > 1e-7) + (total_discharge > 1e-7) <= 1))
 
     def test_soc_respects_capacity_bounds(self) -> None:
         timestamps = pd.date_range("2020-01-01 00:00:00", periods=6, freq="30min")

@@ -1,12 +1,78 @@
 import unittest
+import warnings
 import numpy as np
 import pandas as pd
 
-from battery_dispatch.models import BatteryConfig, MarketSeries
-from battery_dispatch.simulator import run_rolling_simulation
+from battery_dispatch.models import BatteryConfig, DispatchSchedule, MarketSeries
+from battery_dispatch.simulator import _verify_schedule_and_replay, run_rolling_simulation
 
 
 class TestSimulator(unittest.TestCase):
+    def test_simultaneous_loading_and_unloading_warns(self) -> None:
+        config = BatteryConfig(
+            max_charge_mw=2.0,
+            max_discharge_mw=2.0,
+            capacity_mwh=4.0,
+        )
+        timestamps = pd.date_range("2020-01-01 00:00:00", periods=1, freq="30min")
+        series = MarketSeries(
+            timestamps=timestamps,
+            price_m1_gbp_mwh=np.array([10.0]),
+            price_m2_gbp_mwh=np.array([10.0]),
+        )
+        schedule = DispatchSchedule(
+            charge_m1_mw=np.array([1.0]),
+            discharge_m1_mw=np.array([1.0]),
+            charge_m2_mw=np.array([0.0]),
+            discharge_m2_mw=np.array([0.0]),
+        )
+
+        with self.assertWarnsRegex(
+            UserWarning,
+            "Simultaneous charging and discharging",
+        ):
+            df, _, _ = _verify_schedule_and_replay(
+                series=series,
+                schedule=schedule,
+                config=config,
+                initial_soc_mwh=1.0,
+                active_capacity_mwh=config.capacity_mwh,
+            )
+
+        self.assertEqual(len(df), 1)
+
+    def test_simultaneous_loading_and_unloading_warning_can_be_disabled(self) -> None:
+        config = BatteryConfig(
+            max_charge_mw=2.0,
+            max_discharge_mw=2.0,
+            capacity_mwh=4.0,
+        )
+        timestamps = pd.date_range("2020-01-01 00:00:00", periods=1, freq="30min")
+        series = MarketSeries(
+            timestamps=timestamps,
+            price_m1_gbp_mwh=np.array([10.0]),
+            price_m2_gbp_mwh=np.array([10.0]),
+        )
+        schedule = DispatchSchedule(
+            charge_m1_mw=np.array([1.0]),
+            discharge_m1_mw=np.array([1.0]),
+            charge_m2_mw=np.array([0.0]),
+            discharge_m2_mw=np.array([0.0]),
+        )
+
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            df, _, _ = _verify_schedule_and_replay(
+                series=series,
+                schedule=schedule,
+                config=config,
+                initial_soc_mwh=1.0,
+                active_capacity_mwh=config.capacity_mwh,
+                warn_on_simultaneous_loading=False,
+            )
+
+        self.assertEqual(len(df), 1)
+
     def test_rolling_simulation_updates_degradation_and_profit(self) -> None:
         config = BatteryConfig(
             max_charge_mw=2.0,
