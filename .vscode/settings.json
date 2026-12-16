@@ -1,5 +1,7 @@
 {
     "cSpell.words": [
+        "linprog",
+        "MILP",
         "numpy",
         "openpyxl",
         "scipy",
