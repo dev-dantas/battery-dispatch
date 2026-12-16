@@ -37,7 +37,7 @@ def load_aligned_market_series(path: str | Path) -> MarketSeries:
     ts = pd.DatetimeIndex(pd.to_datetime(df_hh.iloc[:, 0]))
     price_m1 = df_hh.iloc[:, 1].to_numpy(dtype=float)
 
-    hour_buckets = pd.to_datetime(df_hr.iloc[:, 0]).dt.floor("h")
+    hour_buckets = pd.to_datetime(df_hr.iloc[:, 0]).dt.ceil("h")
     hr_lookup = dict(zip(hour_buckets, df_hr.iloc[:, 1].to_numpy(dtype=float)))
     price_m2 = ts.floor("h").map(hr_lookup).to_numpy(dtype=float)
 
